@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar — Gestor+</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --color-ink: #14171C;
+    --color-paper: #F7F8F6;
+    --color-paper-raised: #FFFFFF;
+    --color-border: #E3E6E1;
+    --color-text: #14171C;
+    --color-text-muted: #6B716B;
+    --color-primary: #1B7A5C;
+    --color-primary-soft: #E4F3EC;
+    --color-amber: #C77D22;
+    --color-danger: #C4433D;
+    --color-danger-soft: #FBEAE9;
+    --radius-sm: 8px;
+    --radius: 14px;
+    --radius-lg: 20px;
+    --space-1: 4px; --space-2: 8px; --space-3: 16px; --space-4: 24px; --space-5: 32px; --space-6: 48px;
+    --font-body: 'Public Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --shadow-raised: 0 2px 4px rgba(20,23,28,0.06), 0 16px 32px -16px rgba(20,23,28,0.2);
+    --transition: 160ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--color-paper); color: var(--color-text);
+    font-family: var(--font-body); -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+  p { margin: 0; }
+  button { font-family: inherit; cursor: pointer; }
+  a { color: inherit; text-decoration: none; }
+  .hidden { display: none !important; }
+
+  .login-shell { height: 100%; display: flex; }
+  .login-showcase {
+    flex: 1.1; background: var(--color-ink); position: relative;
+    display: flex; align-items: center; justify-content: center;
+    padding: var(--space-6); overflow: hidden;
+  }
+  .login-showcase-grid {
+    position: absolute; inset: 0; opacity: 0.5;
+    background-image: radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .login-glass {
+    position: relative; z-index: 1; width: 100%; max-width: 360px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: var(--radius-lg); padding: var(--space-4); backdrop-filter: blur(16px);
+    box-shadow: var(--shadow-raised);
+  }
+  .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 0 0 var(--space-4); }
+  .sidebar-brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-primary); box-shadow: 0 0 0 4px rgba(27,122,92,0.25); }
+  .sidebar-brand span { color: #fff; font-weight: 800; font-size: 16px; letter-spacing: -0.02em; }
+  .login-form-wrap .sidebar-brand span { color: var(--color-text); }
+  .login-glass .muted { color: #B7BDB8; font-size: 13px; margin-bottom: var(--space-4); }
+
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi-card {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radius);
+    padding: var(--space-3); position: relative; overflow: hidden;
+  }
+  .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--color-primary); }
+  .kpi-card.amber::before { background: var(--color-amber); }
+  .kpi-label { font-size: 12px; color: #fff; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; }
+  .kpi-value { font-family: var(--font-mono); font-size: 24px; font-weight: 600; margin-top: 6px; color: #fff; }
+
+  .login-form-side { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-5); }
+  .login-form-wrap { width: 100%; max-width: 360px; }
+  .login-form-wrap h2 { font-size: 22px; margin-bottom: 4px; }
+  .login-form-wrap .subtitle { color: var(--color-text-muted); font-size: 14px; margin-bottom: var(--space-4); }
+
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--space-3); }
+  .field label { font-size: 13px; font-weight: 600; color: var(--color-text-muted); }
+  .field input {
+    padding: 11px 14px; border-radius: var(--radius-sm); border: 1px solid var(--color-border);
+    background: var(--color-paper-raised); color: var(--color-text); font-size: 14px;
+    transition: border-color var(--transition), box-shadow var(--transition);
+  }
+  .field input:focus { border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-soft); outline: none; }
+  .field-error { color: var(--color-danger); font-size: 13px; min-height: 18px; }
+  .field-success { color: var(--color-primary); font-size: 13px; min-height: 18px; }
+
+  .password-field { position: relative; }
+  .password-field input { width: 100%; padding-right: 40px; box-sizing: border-box; }
+  .btn-toggle-senha {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer; font-size: 16px; line-height: 1;
+    padding: 6px 8px; color: var(--color-text-muted);
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+    padding: 11px 18px; border-radius: var(--radius-sm); border: 1px solid transparent;
+    font-size: 14px; font-weight: 600; transition: all var(--transition);
+  }
+  .btn-primary { background: var(--color-primary); color: #fff; }
+  .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn-block { width: 100%; }
+  .btn:disabled { opacity: 0.6; cursor: default; transform: none; }
+
+  .spinner {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff;
+    animation: girar 0.7s linear infinite;
+  }
+  @keyframes girar { to { transform: rotate(360deg); } }
+
+  @media (max-width: 900px) {
+    .login-showcase { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="login-shell">
+  <div class="login-showcase">
+    <div class="login-showcase-grid"></div>
+    <div class="login-glass">
+      <div class="sidebar-brand">
+        <span class="dot"></span><span style="color:#fff;">Gestor+</span>
+      </div>
+      <p class="muted">Tudo o que o seu negócio movimenta, num só lugar.</p>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Vendas hoje</div>
+          <div class="kpi-value">R$ 2.480</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Estoque baixo</div>
+          <div class="kpi-value">7 itens</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Clientes</div>
+          <div class="kpi-value">312</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Pedidos abertos</div>
+          <div class="kpi-value">14</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="login-form-side">
+    <div class="login-form-wrap">
+      <div class="sidebar-brand">
+        <span class="dot"></span><span>Gestor+</span>
+      </div>
+      <h2>Entrar na sua conta</h2>
+      <p class="subtitle">Acesse o painel de gestão da sua empresa.</p>
+
+      <form id="form-login">
+        <div class="field">
+          <label for="login-email">E-mail</label>
+          <input id="login-email" type="email" autocomplete="username" required placeholder="voce@empresa.com.br">
+        </div>
+        <div class="field">
+          <label for="login-senha">Senha</label>
+          <div class="password-field">
+            <input id="login-senha" type="password" autocomplete="current-password" required placeholder="••••••••">
+            <button type="button" class="btn-toggle-senha" id="btn-toggle-senha" aria-label="Mostrar senha">👁</button>
+          </div>
+        </div>
+        <div class="field-error" id="login-erro"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="btn-entrar">Entrar</button>
+        <div style="text-align:center; margin-top:12px;">
+          <a href="#" id="link-esqueci-senha" style="color:var(--color-text-muted); font-size:13px;">Esqueci minha senha</a>
+        </div>
+      </form>
+
+      <form id="form-esqueci-senha" class="hidden">
+        <p class="subtitle" style="margin-bottom:16px;">Informe seu e-mail para receber um link de redefinição de senha.</p>
+        <div class="field">
+          <label for="esqueci-senha-email">E-mail</label>
+          <input id="esqueci-senha-email" type="email" autocomplete="username" required placeholder="voce@empresa.com.br">
+        </div>
+        <div class="field-error" id="esqueci-senha-msg"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="btn-enviar-reset">Enviar link de redefinição</button>
+        <div style="text-align:center; margin-top:12px;">
+          <a href="#" id="link-voltar-login" style="color:var(--color-text-muted); font-size:13px;">Voltar para o login</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* =========================================================
+   * CONFIGURAÇÃO — preencha com os dados do SEU projeto Supabase
+   * (Dashboard -> Project Settings -> API)
+   * ========================================================= */
+  const SUPABASE_URL = 'COLE_AQUI_A_SUPABASE_URL';
+  const SUPABASE_ANON_KEY = 'COLE_AQUI_A_SUPABASE_ANON_KEY';
+  const REDIRECT_APOS_LOGIN = '/app/'; // pasta/rota do painel principal, ajuste depois
+
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const formLogin = document.getElementById('form-login');
+  const formEsqueci = document.getElementById('form-esqueci-senha');
+  const btnEntrar = document.getElementById('btn-entrar');
+  const loginErro = document.getElementById('login-erro');
+
+  /* ---------- Mostrar/ocultar senha ---------- */
+  document.getElementById('btn-toggle-senha').addEventListener('click', () => {
+    const campo = document.getElementById('login-senha');
+    campo.type = campo.type === 'password' ? 'text' : 'password';
+  });
+
+  /* ---------- Alternar login <-> esqueci senha ---------- */
+  document.getElementById('link-esqueci-senha').addEventListener('click', (e) => {
+    e.preventDefault();
+    formLogin.classList.add('hidden');
+    formEsqueci.classList.remove('hidden');
+  });
+  document.getElementById('link-voltar-login').addEventListener('click', (e) => {
+    e.preventDefault();
+    formEsqueci.classList.add('hidden');
+    formLogin.classList.remove('hidden');
+  });
+
+  /* ---------- Se já existe sessão válida, pula direto pro painel ---------- */
+  (async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) {
+      window.location.href = REDIRECT_APOS_LOGIN;
+    }
+  })();
+
+  /* ---------- Login ---------- */
+  formLogin.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    loginErro.textContent = '';
+
+    const email = document.getElementById('login-email').value.trim();
+    const senha = document.getElementById('login-senha').value;
+
+    btnEntrar.disabled = true;
+    btnEntrar.innerHTML = '<span class="spinner"></span> Entrando...';
+
+    // 1. Autentica no Supabase Auth
+    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+      email: email,
+      password: senha
+    });
+
+    if (authError) {
+      loginErro.textContent = traduzErro(authError.message);
+      resetBotaoEntrar();
+      return;
+    }
+
+    // 2. Busca o profile (empresa vinculada) e valida status da empresa,
+    //    reproduzindo as mesmas checagens do login() antigo em Auth.js
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('*, empresas(*)')
+      .eq('id', authData.user.id)
+      .single();
+
+    if (profileError || !profile) {
+      loginErro.textContent = 'Usuário sem empresa vinculada. Contate o suporte.';
+      await supabase.auth.signOut();
+      resetBotaoEntrar();
+      return;
+    }
+
+    if (profile.status !== 'Ativo') {
+      loginErro.textContent = 'Usuário inativo. Contate o administrador da sua empresa.';
+      await supabase.auth.signOut();
+      resetBotaoEntrar();
+      return;
+    }
+
+    const empresa = profile.empresas;
+    if (!empresa || empresa.status !== 'Ativo') {
+      loginErro.textContent = 'Empresa inativa ou não encontrada. Contate o suporte.';
+      await supabase.auth.signOut();
+      resetBotaoEntrar();
+      return;
+    }
+
+    if (empresa.data_vencimento && new Date(empresa.data_vencimento) < new Date()) {
+      loginErro.textContent = 'Assinatura vencida. Regularize o pagamento para continuar.';
+      await supabase.auth.signOut();
+      resetBotaoEntrar();
+      return;
+    }
+
+    // 3. Tudo certo -> redireciona para o painel
+    window.location.href = REDIRECT_APOS_LOGIN;
+  });
+
+  function resetBotaoEntrar() {
+    btnEntrar.disabled = false;
+    btnEntrar.textContent = 'Entrar';
+  }
+
+  function traduzErro(msgOriginal) {
+    if (msgOriginal.includes('Invalid login credentials')) return 'E-mail ou senha incorretos.';
+    if (msgOriginal.includes('Email not confirmed')) return 'Confirme seu e-mail antes de entrar.';
+    return 'Não foi possível entrar. Tente novamente.';
+  }
+
+  /* ---------- Esqueci minha senha ---------- */
+  formEsqueci.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msgEl = document.getElementById('esqueci-senha-msg');
+    const email = document.getElementById('esqueci-senha-email').value.trim();
+    const btn = document.getElementById('btn-enviar-reset');
+
+    msgEl.style.color = 'var(--color-danger)';
+    msgEl.textContent = '';
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Enviando...';
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + '/redefinir-senha/'
+    });
+
+    btn.disabled = false;
+    btn.textContent = 'Enviar link de redefinição';
+
+    if (error) {
+      msgEl.textContent = 'Não foi possível enviar o link. Verifique o e-mail informado.';
+      return;
+    }
+    msgEl.style.color = 'var(--color-primary)';
+    msgEl.textContent = 'Link enviado! Verifique sua caixa de entrada.';
+  });
+</script>
+
+</body>
+</html>
